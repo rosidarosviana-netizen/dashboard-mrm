@@ -39,18 +39,6 @@ st.markdown("""
         color: #0F172A;
         font-weight: 700;
     }
-    .metric-sub {
-        font-size: 12px;
-        color: #10B981;
-        margin-top: 4px;
-    }
-    .login-box {
-        background-color: #FFFFFF;
-        padding: 32px;
-        border-radius: 16px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-        border-top: 5px solid #1E3A8A;
-    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -86,9 +74,9 @@ if not st.session_state.logged_in:
     st.stop()
 
 # ==========================================
-# DATA AWAL (SESSION STATE)
+# DATA AWAL (SESSION STATE + AUTO-RESET AMAN)
 # ==========================================
-if "df_neraca" not in st.session_state:
+if "df_neraca" not in st.session_state or not all(col in st.session_state.df_neraca.columns for col in ["Kategori", "Akun", "Nominal"]):
     st.session_state.df_neraca = pd.DataFrame([
         {"Kategori": "Aset Lancar", "Akun": "Kas & Bank Operasional", "Nominal": 145000000},
         {"Kategori": "Aset Lancar", "Akun": "Petty Cash", "Nominal": 12500000},
@@ -99,21 +87,21 @@ if "df_neraca" not in st.session_state:
         {"Kategori": "Ekuitas", "Akun": "Laba Ditahan / Berjalan", "Nominal": 60500000},
     ])
 
-if "df_piutang" not in st.session_state:
+if "df_piutang" not in st.session_state or not all(col in st.session_state.df_piutang.columns for col in ["Nama / Klien", "Deskripsi", "Nominal", "Jatuh Tempo", "Status"]):
     st.session_state.df_piutang = pd.DataFrame([
         {"Nama / Klien": "PT Mitra Nusantara", "Deskripsi": "Termin 2 Proyek", "Nominal": 45000000, "Jatuh Tempo": "2027-01-10", "Status": "Belum Lunas"},
         {"Nama / Klien": "CV Karya Mandiri", "Deskripsi": "Jasa Konsultasi", "Nominal": 25000000, "Jatuh Tempo": "2027-01-05", "Status": "Belum Lunas"},
         {"Nama / Klien": "Reimbursement Operasional", "Deskripsi": "Talangan Lapangan", "Nominal": 15000000, "Jatuh Tempo": "2026-12-30", "Status": "Proses"},
     ])
 
-if "df_aruskas" not in st.session_state:
+if "df_aruskas" not in st.session_state or not all(col in st.session_state.df_aruskas.columns for col in ["Bulan", "Pemasukan", "Pengeluaran"]):
     st.session_state.df_aruskas = pd.DataFrame([
         {"Bulan": "Okt 2026", "Pemasukan": 120000000, "Pengeluaran": 85000000},
         {"Bulan": "Nov 2026", "Pemasukan": 135000000, "Pengeluaran": 92000000},
         {"Bulan": "Des 2026", "Pemasukan": 150000000, "Pengeluaran": 98000000},
     ])
 
-if "df_petty" not in st.session_state:
+if "df_petty" not in st.session_state or not all(col in st.session_state.df_petty.columns for col in ["Tanggal", "Keterangan", "Jenis", "Nominal"]):
     st.session_state.df_petty = pd.DataFrame([
         {"Tanggal": "2026-12-20", "Keterangan": "Pengisian Saldo Awal", "Jenis": "Masuk", "Nominal": 15000000},
         {"Tanggal": "2026-12-22", "Keterangan": "ATK & Cetak Dokumen", "Jenis": "Keluar", "Nominal": 850000},
@@ -150,11 +138,10 @@ if st.sidebar.button("🚪 Keluar (Logout)", use_container_width=True):
 # ==========================================
 # HITUNGAN UTAMA
 # ==========================================
-if "Status" in st.session_state.df_piutang.columns and "Nominal" in st.session_state.df_piutang.columns:
-    total_piutang_aktif = st.session_state.df_piutang[st.session_state.df_piutang["Status"] != "Lunas"]["Nominal"].sum()
-else:
-    st.session_state.pop("df_piutang", None)
-    st.rerun()
+total_aset = st.session_state.df_neraca[st.session_state.df_neraca["Kategori"].isin(["Aset Lancar", "Aset Tetap"])]["Nominal"].sum()
+total_liabilitas = st.session_state.df_neraca[st.session_state.df_neraca["Kategori"] == "Liabilitas"]["Nominal"].sum()
+total_ekuitas = st.session_state.df_neraca[st.session_state.df_neraca["Kategori"] == "Ekuitas"]["Nominal"].sum()
+
 total_piutang_aktif = st.session_state.df_piutang[st.session_state.df_piutang["Status"] != "Lunas"]["Nominal"].sum()
 
 petty_masuk = st.session_state.df_petty[st.session_state.df_petty["Jenis"] == "Masuk"]["Nominal"].sum()

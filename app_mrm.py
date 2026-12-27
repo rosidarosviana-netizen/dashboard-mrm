@@ -150,10 +150,11 @@ if st.sidebar.button("🚪 Keluar (Logout)", use_container_width=True):
 # ==========================================
 # HITUNGAN UTAMA
 # ==========================================
-total_aset = st.session_state.df_neraca[st.session_state.df_neraca["Kategori"].isin(["Aset Lancar", "Aset Tetap"])]["Nominal"].sum()
-total_liabilitas = st.session_state.df_neraca[st.session_state.df_neraca["Kategori"] == "Liabilitas"]["Nominal"].sum()
-total_ekuitas = st.session_state.df_neraca[st.session_state.df_neraca["Kategori"] == "Ekuitas"]["Nominal"].sum()
-
+if "Status" in st.session_state.df_piutang.columns and "Nominal" in st.session_state.df_piutang.columns:
+    total_piutang_aktif = st.session_state.df_piutang[st.session_state.df_piutang["Status"] != "Lunas"]["Nominal"].sum()
+else:
+    st.session_state.pop("df_piutang", None)
+    st.rerun()
 total_piutang_aktif = st.session_state.df_piutang[st.session_state.df_piutang["Status"] != "Lunas"]["Nominal"].sum()
 
 petty_masuk = st.session_state.df_petty[st.session_state.df_petty["Jenis"] == "Masuk"]["Nominal"].sum()

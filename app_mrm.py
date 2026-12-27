@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from datetime import datetime
 
 # ==========================================
 # KONFIGURASI HALAMAN
@@ -13,404 +14,260 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# ==========================================
-# CUSTOM CSS (TAMPILAN ESTETIK & MODERN)
-# ==========================================
+# Custom CSS untuk tampilan estetik & profesional
 st.markdown("""
 <style>
-    /* Latar belakang utama yang bersih */
     .stApp {
         background-color: #F4F6F9;
     }
-
-    /* Styling Sidebar */
-    [data-testid="stSidebar"] {
-        background-color: #0F172A;
-    }
-    [data-testid="stSidebar"] * {
-        color: #E2E8F0 !important;
-    }
-    [data-testid="stSidebar"] .stRadio > div {
-        gap: 6px;
-    }
-
-    /* Header Banner Eksekutif */
-    .hero-banner {
-        background: linear-gradient(135deg, #0F172A 0%, #1E3A5F 60%, #0D9488 100%);
-        padding: 24px 28px;
-        border-radius: 16px;
-        color: white;
-        margin-bottom: 24px;
-        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
-    }
-    .hero-title {
-        font-size: 28px;
-        font-weight: 700;
-        margin: 0;
-        letter-spacing: -0.5px;
-    }
-    .hero-subtitle {
-        font-size: 14px;
-        color: #CBD5E1;
-        margin-top: 6px;
-        margin-bottom: 0;
-    }
-
-    /* Kartu KPI Estetik */
-    .kpi-card {
-        background: #FFFFFF;
-        padding: 20px 22px;
-        border-radius: 14px;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
-        border: 1px solid #E2E8F0;
-        border-left: 5px solid #0D9488;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    .metric-card {
+        background-color: #FFFFFF;
+        padding: 18px 20px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        border-left: 5px solid #1E3A8A;
         margin-bottom: 12px;
     }
-    .kpi-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
-    }
-    .kpi-card.navy { border-left-color: #1E3A5F; }
-    .kpi-card.amber { border-left-color: #D97706; }
-    .kpi-card.teal { border-left-color: #0D9488; }
-    .kpi-card.rose { border-left-color: #E11D48; }
-
-    .kpi-label {
+    .metric-title {
         font-size: 13px;
-        font-weight: 600;
         color: #64748B;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        margin-bottom: 6px;
-    }
-    .kpi-value {
-        font-size: 24px;
-        font-weight: 700;
-        color: #0F172A;
-        margin: 0;
-    }
-    .kpi-badge {
-        display: inline-block;
-        margin-top: 8px;
-        padding: 3px 10px;
-        border-radius: 20px;
-        font-size: 12px;
         font-weight: 600;
+        margin-bottom: 4px;
     }
-    .badge-green { background-color: #CCFBF1; color: #0F766E; }
-    .badge-amber { background-color: #FEF3C7; color: #B45309; }
-    .badge-blue  { background-color: #E0F2FE; color: #0369A1; }
-
-    /* Card Wrapper untuk Grafik & Tabel */
-    .section-card {
-        background: #FFFFFF;
-        padding: 20px 22px;
-        border-radius: 14px;
-        border: 1px solid #E2E8F0;
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-        margin-bottom: 18px;
-    }
-    .section-title {
-        font-size: 17px;
-        font-weight: 700;
+    .metric-value {
+        font-size: 22px;
         color: #0F172A;
-        margin-bottom: 14px;
+        font-weight: 700;
+    }
+    .metric-sub {
+        font-size: 12px;
+        color: #10B981;
+        margin-top: 4px;
+    }
+    .login-box {
+        background-color: #FFFFFF;
+        padding: 32px;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        border-top: 5px solid #1E3A8A;
     }
 </style>
 """, unsafe_allow_html=True)
 
-# Helper untuk membuat KPI Card
-def render_kpi(label, value, badge_text, badge_class="badge-green", accent="teal"):
-    st.markdown(f"""
-    <div class="kpi-card {accent}">
-        <div class="kpi-label">{label}</div>
-        <div class="kpi-value">{value}</div>
-        <span class="kpi-badge {badge_class}">{badge_text}</span>
-    </div>
-    """, unsafe_allow_html=True)
+# ==========================================
+# SISTEM LOGIN (EMAIL & PASSWORD)
+# ==========================================
+AKUN_VALID = {
+    "mridwanmustofa@gmail.com": "MRM2026!",
+    "rosvianarosida21@gmail.com": "AdminRina2026!"
+}
+
+if "logged_in" not in st.session_state:
+    st.session_state.logged_in = False
+
+if not st.session_state.logged_in:
+    col_kiri, col_tengah, col_kanan = st.columns([1, 1.3, 1])
+    with col_tengah:
+        st.markdown("<div style='height: 60px;'></div>", unsafe_allow_html=True)
+        st.markdown("### 🔐 Login Dashboard Keuangan MRM")
+        st.caption("Masukkan email dan password terdaftar untuk mengakses laporan keuangan.")
+        with st.form("form_login"):
+            email_input = st.text_input("Email", placeholder="nama@email.com")
+            pass_input = st.text_input("Password", type="password", placeholder="Masukkan password")
+            tombol_masuk = st.form_submit_button("Masuk", use_container_width=True)
+            if tombol_masuk:
+                email_bersih = email_input.strip().lower()
+                if email_bersih in AKUN_VALID and AKUN_VALID[email_bersih] == pass_input:
+                    st.session_state.logged_in = True
+                    st.session_state.user_email = email_bersih
+                    st.rerun()
+                else:
+                    st.error("Email atau password salah. Silakan coba lagi.")
+    st.stop()
 
 # ==========================================
-# HEADER BANNER
+# DATA AWAL (SESSION STATE)
 # ==========================================
-st.markdown("""
-<div class="hero-banner">
-    <p class="hero-title">📊 Dashboard Monitoring Keuangan MRM</p>
-    <p class="hero-subtitle">Laporan Eksekutif Terpadu • Basis Data: NERACA_08122026.xlsx • Akrual & Arus Kas</p>
-</div>
-""", unsafe_allow_html=True)
+if "df_neraca" not in st.session_state:
+    st.session_state.df_neraca = pd.DataFrame([
+        {"Kategori": "Aset Lancar", "Akun": "Kas & Bank Operasional", "Nominal": 145000000},
+        {"Kategori": "Aset Lancar", "Akun": "Petty Cash", "Nominal": 12500000},
+        {"Kategori": "Aset Lancar", "Akun": "Piutang Usaha", "Nominal": 85000000},
+        {"Kategori": "Aset Tetap", "Akun": "Peralatan & Kendaraan", "Nominal": 210000000},
+        {"Kategori": "Liabilitas", "Akun": "Utang Vendor / Operasional", "Nominal": 42000000},
+        {"Kategori": "Ekuitas", "Akun": "Modal Disetor", "Nominal": 350000000},
+        {"Kategori": "Ekuitas", "Akun": "Laba Ditahan / Berjalan", "Nominal": 60500000},
+    ])
+
+if "df_piutang" not in st.session_state:
+    st.session_state.df_piutang = pd.DataFrame([
+        {"Nama / Klien": "PT Mitra Nusantara", "Deskripsi": "Termin 2 Proyek", "Nominal": 45000000, "Jatuh Tempo": "2027-01-10", "Status": "Belum Lunas"},
+        {"Nama / Klien": "CV Karya Mandiri", "Deskripsi": "Jasa Konsultasi", "Nominal": 25000000, "Jatuh Tempo": "2027-01-05", "Status": "Belum Lunas"},
+        {"Nama / Klien": "Reimbursement Operasional", "Deskripsi": "Talangan Lapangan", "Nominal": 15000000, "Jatuh Tempo": "2026-12-30", "Status": "Proses"},
+    ])
+
+if "df_aruskas" not in st.session_state:
+    st.session_state.df_aruskas = pd.DataFrame([
+        {"Bulan": "Okt 2026", "Pemasukan": 120000000, "Pengeluaran": 85000000},
+        {"Bulan": "Nov 2026", "Pemasukan": 135000000, "Pengeluaran": 92000000},
+        {"Bulan": "Des 2026", "Pemasukan": 150000000, "Pengeluaran": 98000000},
+    ])
+
+if "df_petty" not in st.session_state:
+    st.session_state.df_petty = pd.DataFrame([
+        {"Tanggal": "2026-12-20", "Keterangan": "Pengisian Saldo Awal", "Jenis": "Masuk", "Nominal": 15000000},
+        {"Tanggal": "2026-12-22", "Keterangan": "ATK & Cetak Dokumen", "Jenis": "Keluar", "Nominal": 850000},
+        {"Tanggal": "2026-12-24", "Keterangan": "Transport & Kurir", "Jenis": "Keluar", "Nominal": 650000},
+        {"Tanggal": "2026-12-26", "Keterangan": "Konsumsi Rapat", "Jenis": "Keluar", "Nominal": 1000000},
+    ])
+
+def format_rp(angka):
+    return f"Rp {angka:,.0f}".replace(",", ".")
 
 # ==========================================
 # SIDEBAR NAVIGASI
 # ==========================================
-st.sidebar.markdown("### 🗂️ Menu Navigasi")
+st.sidebar.markdown("## 📊 Keuangan MRM")
+st.sidebar.caption(f"Login sebagai:\n**{st.session_state.get('user_email', '')}**")
+st.sidebar.divider()
+
 menu = st.sidebar.radio(
-    "Pilih Halaman:",
+    "Pilih Menu:",
     [
         "Ringkasan Eksekutif",
-        "Neraca Keuangan (Balance)",
-        "Kontrol Piutang & Bagi Hasil",
-        "Arus Kas Bulanan",
-        "Monitoring Petty Cash"
-    ],
-    label_visibility="collapsed"
+        "Neraca",
+        "Piutang",
+        "Arus Kas",
+        "Petty Cash"
+    ]
 )
 
-st.sidebar.markdown("---")
-st.sidebar.markdown("### 📂 Upload Excel Terbaru")
-uploaded_file = st.sidebar.file_uploader("NERACA_08122026.xlsx", type=["xlsx"])
-st.sidebar.caption("Status: **Online Lokal** • Port 8501")
+st.sidebar.divider()
+if st.sidebar.button("🚪 Keluar (Logout)", use_container_width=True):
+    st.session_state.logged_in = False
+    st.rerun()
 
 # ==========================================
-# DATA UTAMA (Dari NERACA_08122026.xlsx)
+# HITUNGAN UTAMA
 # ==========================================
-TOTAL_ASET = 22_131_351        # dalam ribuan (Rp 22,13 M)
-KAS_SDB = 6_250_560            # 340 USD @ Rp 18.384
-KEWAJIBAN = 500_000            # Hutang Lain-lain - AX
-EKUITAS = 21_631_351           # Kekayaan Bersih
-PENDAPATAN_RUTIN = 165_000_000 # Rp penuh / bulan
-PENGELUARAN_BULANAN = 56_550_000 # Rp penuh / bulan
-SURPLUS_RUTIN = PENDAPATAN_RUTIN - PENGELUARAN_BULANAN
+total_aset = st.session_state.df_neraca[st.session_state.df_neraca["Kategori"].isin(["Aset Lancar", "Aset Tetap"])]["Nominal"].sum()
+total_liabilitas = st.session_state.df_neraca[st.session_state.df_neraca["Kategori"] == "Liabilitas"]["Nominal"].sum()
+total_ekuitas = st.session_state.df_neraca[st.session_state.df_neraca["Kategori"] == "Ekuitas"]["Nominal"].sum()
 
-if "df_piutang" not in st.session_state:
-    st.session_state.df_piutang = pd.DataFrame([
-        {"Proyek": "Rivo v1", "Pokok (rb)": 300_000, "Bagi Hasil (rb)": 30_000, "Status": "Belum Cair"},
-        {"Proyek": "Fay (Pak Romi)", "Pokok (rb)": 152_791, "Bagi Hasil (rb)": 33_868, "Status": "Belum Cair"},
-        {"Proyek": "Rivo v2", "Pokok (rb)": 500_000, "Bagi Hasil (rb)": 50_000, "Status": "Belum Cair"},
-        {"Proyek": "Bogor", "Pokok (rb)": 2_000_000, "Bagi Hasil (rb)": 880_000, "Status": "Belum Cair"},
-    ])
+total_piutang_aktif = st.session_state.df_piutang[st.session_state.df_piutang["Status"] != "Lunas"]["Nominal"].sum()
 
-df_pendapatan = pd.DataFrame([
-    {"Sumber": "Trading Saqura", "Nominal": 6_000_000, "Jenis": "Rutin"},
-    {"Sumber": "Sign", "Nominal": 34_000_000, "Jenis": "Rutin"},
-    {"Sumber": "Yunita (Bintang)", "Nominal": 110_000_000, "Jenis": "Rutin"},
-    {"Sumber": "Kos", "Nominal": 15_000_000, "Jenis": "Rutin"},
-    {"Sumber": "Proyek Pak Rivo (v1)", "Nominal": 39_000_000, "Jenis": "Piutang"},
-    {"Sumber": "Proyek Pak Romi / Fay", "Nominal": 33_868_800, "Jenis": "Piutang"},
-])
-
-df_pengeluaran = pd.DataFrame([
-    {"Kelompok": "1. Rumah Tangga Utama", "Nominal": 11_300_000},
-    {"Kelompok": "2. Bima Sena", "Nominal": 20_250_000},
-    {"Kelompok": "3. Galaxy", "Nominal": 20_000_000},
-    {"Kelompok": "4. Operasional & Kesehatan", "Nominal": 5_000_000},
-])
-
-if "df_petty" not in st.session_state:
-    st.session_state.df_petty = pd.DataFrame([
-        {"Tanggal": "2026-11-25", "Keterangan": "Top-up / Dana Masuk Petty Cash", "Kategori": "Pendanaan", "Masuk": 1_127_350, "Keluar": 0},
-        {"Tanggal": "2026-11-28", "Keterangan": "Konsumsi Rapat & Operasional", "Kategori": "Konsumsi", "Masuk": 0, "Keluar": 120_000},
-        {"Tanggal": "2026-12-05", "Keterangan": "Minuman & Snack Kantor", "Kategori": "Konsumsi", "Masuk": 0, "Keluar": 65_470},
-        {"Tanggal": "2026-12-12", "Keterangan": "Air Galon & Keperluan Harian", "Kategori": "Konsumsi", "Masuk": 0, "Keluar": 40_000},
-    ])
+petty_masuk = st.session_state.df_petty[st.session_state.df_petty["Jenis"] == "Masuk"]["Nominal"].sum()
+petty_keluar = st.session_state.df_petty[st.session_state.df_petty["Jenis"] == "Keluar"]["Nominal"].sum()
+saldo_petty = petty_masuk - petty_keluar
 
 # ==========================================
-# HALAMAN 1: RINGKASAN EKSEKUTIF
+# HALAMAN: RINGKASAN EKSEKUTIF
 # ==========================================
 if menu == "Ringkasan Eksekutif":
-    piutang_belum_cair = st.session_state.df_piutang.loc[
-        st.session_state.df_piutang["Status"] == "Belum Cair", "Bagi Hasil (rb)"
-    ].sum()
+    st.title("Ringkasan Eksekutif Keuangan MRM")
+    st.caption(f"Diperbarui: {datetime.now().strftime('%d %B %Y')}")
 
     c1, c2, c3, c4 = st.columns(4)
     with c1:
-        render_kpi("Total Aset (Aktiva)", f"Rp {TOTAL_ASET/1_000_000:,.2f} M", "● Neraca Balance", "badge-green", "navy")
+        st.markdown(f"""<div class='metric-card'><div class='metric-title'>TOTAL ASET</div><div class='metric-value'>{format_rp(total_aset)}</div></div>""", unsafe_allow_html=True)
     with c2:
-        render_kpi("Kas & SDB (340 USD)", f"Rp {KAS_SDB/1_000_000:,.2f} M", "Kurs @ Rp 18.384", "badge-blue", "teal")
+        st.markdown(f"""<div class='metric-card' style='border-left-color:#EF4444;'><div class='metric-title'>TOTAL LIABILITAS</div><div class='metric-value'>{format_rp(total_liabilitas)}</div></div>""", unsafe_allow_html=True)
     with c3:
-        render_kpi("Piutang Bagi Hasil", f"Rp {piutang_belum_cair:,.0f} rb", "Menunggu Pencairan", "badge-amber", "amber")
+        st.markdown(f"""<div class='metric-card' style='border-left-color:#F59E0B;'><div class='metric-title'>PIUTANG AKTIF</div><div class='metric-value'>{format_rp(total_piutang_aktif)}</div></div>""", unsafe_allow_html=True)
     with c4:
-        render_kpi("Surplus Kas Rutin / Bln", f"Rp {SURPLUS_RUTIN/1_000_000:,.2f} jt", "● Likuiditas Aman", "badge-green", "teal")
+        st.markdown(f"""<div class='metric-card' style='border-left-color:#10B981;'><div class='metric-title'>SALDO PETTY CASH</div><div class='metric-value'>{format_rp(saldo_petty)}</div></div>""", unsafe_allow_html=True)
 
-    st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
+    st.markdown("### ")
+    col_g1, col_g2 = st.columns([1.4, 1])
 
-    col_kiri, col_kanan = st.columns([1.2, 1])
-    with col_kiri:
-        st.markdown('<div class="section-card"><div class="section-title">📈 Perbandingan Arus Kas Rutin Bulanan</div>', unsafe_allow_html=True)
-        fig_arus = go.Figure(data=[
-            go.Bar(
-                x=["Pendapatan Rutin", "Pengeluaran", "Surplus Bersih"],
-                y=[PENDAPATAN_RUTIN, PENGELUARAN_BULANAN, SURPLUS_RUTIN],
-                text=[f"Rp {v/1_000_000:,.1f} jt" for v in [PENDAPATAN_RUTIN, PENGELUARAN_BULANAN, SURPLUS_RUTIN]],
-                textposition="outside",
-                marker_color=["#0D9488", "#E11D48", "#1E3A5F"],
-                width=[0.5, 0.5, 0.5]
-            )
-        ])
-        fig_arus.update_layout(
-            plot_bgcolor="rgba(0,0,0,0)",
-            paper_bgcolor="rgba(0,0,0,0)",
-            margin=dict(t=20, b=20, l=10, r=10),
-            yaxis=dict(showgrid=True, gridcolor="#E2E8F0", title=""),
-            xaxis=dict(title=""),
-            height=340
-        )
-        st.plotly_chart(fig_arus, use_container_width=True)
-        st.markdown('</div>', unsafe_allow_html=True)
+    with col_g1:
+        st.subheader("Tren Arus Kas Bulanan")
+        fig_kas = go.Figure()
+        fig_kas.add_trace(go.Bar(x=st.session_state.df_aruskas["Bulan"], y=st.session_state.df_aruskas["Pemasukan"], name="Pemasukan", marker_color="#1E3A8A"))
+        fig_kas.add_trace(go.Bar(x=st.session_state.df_aruskas["Bulan"], y=st.session_state.df_aruskas["Pengeluaran"], name="Pengeluaran", marker_color="#EF4444"))
+        fig_kas.update_layout(barmode="group", height=340, margin=dict(l=20, r=20, t=20, b=20), paper_bgcolor="white", plot_bgcolor="white")
+        st.plotly_chart(fig_kas, use_container_width=True)
 
-    with col_kanan:
-        st.markdown('<div class="section-card"><div class="section-title">🍩 Komposisi Pengeluaran (Rp 56,55 jt)</div>', unsafe_allow_html=True)
-        fig_pos = px.pie(
-            df_pengeluaran,
-            names="Kelompok",
-            values="Nominal",
-            hole=0.58,
-            color_discrete_sequence=["#1E3A5F", "#0D9488", "#3B82F6", "#94A3B8"]
-        )
-        fig_pos.update_traces(textinfo="percent", textfont_size=13)
-        fig_pos.update_layout(
-            plot_bgcolor="rgba(0,0,0,0)",
-            paper_bgcolor="rgba(0,0,0,0)",
-            margin=dict(t=10, b=10, l=10, r=10),
-            legend=dict(orientation="h", yanchor="bottom", y=-0.25, xanchor="center", x=0.5),
-            height=340
-        )
-        st.plotly_chart(fig_pos, use_container_width=True)
-        st.markdown('</div>', unsafe_allow_html=True)
+    with col_g2:
+        st.subheader("Komposisi Neraca")
+        df_komp = pd.DataFrame({
+            "Posisi": ["Aset", "Liabilitas", "Ekuitas"],
+            "Nominal": [total_aset, total_liabilitas, total_ekuitas]
+        })
+        fig_pie = px.pie(df_komp, values="Nominal", names="Posisi", hole=0.45, color_discrete_sequence=["#1E3A8A", "#EF4444", "#10B981"])
+        fig_pie.update_layout(height=340, margin=dict(l=20, r=20, t=20, b=20), paper_bgcolor="white")
+        st.plotly_chart(fig_pie, use_container_width=True)
 
 # ==========================================
-# HALAMAN 2: NERACA KEUANGAN
+# HALAMAN: NERACA
 # ==========================================
-elif menu == "Neraca Keuangan (Balance)":
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        render_kpi("Total Aktiva (Aset)", f"Rp {TOTAL_ASET:,.0f} rb", "Basis Akrual", "badge-blue", "navy")
-    with c2:
-        render_kpi("Total Kewajiban", f"Rp {KEWAJIBAN:,.0f} rb", "Hutang Lain-lain", "badge-amber", "amber")
-    with c3:
-        render_kpi("Kekayaan Bersih (Ekuitas)", f"Rp {EKUITAS:,.0f} rb", "97,74% dari Aset", "badge-green", "teal")
+elif menu == "Neraca":
+    st.title("Laporan Neraca")
+    st.caption("Kamu bisa mengubah nominal langsung di tabel di bawah ini (perubahan sementara selama sesi).")
+    edited_neraca = st.data_editor(st.session_state.df_neraca, num_rows="dynamic", use_container_width=True)
+    st.session_state.df_neraca = edited_neraca
 
-    col_a, col_b = st.columns(2)
-    with col_a:
-        st.markdown('<div class="section-card"><div class="section-title">🏛️ AKTIVA (ASET) — Ribuan Rp</div>', unsafe_allow_html=True)
-        df_aset = pd.DataFrame([
-            ("Kas & SDB (340 USD)", 6_250_560),
-            ("Saham Margin", 650_000),
-            ("Saham Reguler", 150_000),
-            ("Investasi - RF", 570_000),
-            ("Investasi - AH", 500_000),
-            ("Investasi - Bogor", 2_000_000),
-            ("Investasi - Fay", 152_791),
-            ("Investasi - Rivo", 500_000),
-            ("Piutang Bagi Hasil - Rivo", 50_000),
-            ("Big Four Property", 10_000_000),
-            ("Cluster - AW", 1_000_000),
-            ("Kuda (Neto setelah penyusutan)", 308_000),
-            ("TOTAL AKTIVA", 22_131_351),
-        ], columns=["Pos Aset", "Nilai (rb)"])
-        st.dataframe(df_aset.style.format({"Nilai (rb)": "Rp {:,.0f}"}), use_container_width=True, hide_index=True)
-        st.markdown('</div>', unsafe_allow_html=True)
+    t_aset = edited_neraca[edited_neraca["Kategori"].isin(["Aset Lancar", "Aset Tetap"])]["Nominal"].sum()
+    t_pasiva = edited_neraca[edited_neraca["Kategori"].isin(["Liabilitas", "Ekuitas"])]["Nominal"].sum()
 
-    with col_b:
-        st.markdown('<div class="section-card"><div class="section-title">⚖️ PASIVA (KEWAJIBAN & EKUITAS) — Ribuan Rp</div>', unsafe_allow_html=True)
-        df_pasiva = pd.DataFrame([
-            ("Hutang Lain-lain - AX", 500_000),
-            ("Hutang Bank", 0),
-            ("Kekayaan Bersih (Net Worth)", 21_631_351),
-            ("TOTAL PASIVA", 22_131_351),
-        ], columns=["Pos Pasiva", "Nilai (rb)"])
-        st.dataframe(df_pasiva.style.format({"Nilai (rb)": "Rp {:,.0f}"}), use_container_width=True, hide_index=True)
-        st.success("✅ **Status Keseimbangan Neraca:** SEIMBANG (BALANCE)")
-        st.info("📌 **Rasio Keuangan Utama**\n• Current Ratio: **21,65x**\n• Cash Ratio: **12,50x**\n• Porsi Ekuitas thd Aset: **97,74%**")
-        st.markdown('</div>', unsafe_allow_html=True)
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Total Aset", format_rp(t_aset))
+    col2.metric("Total Liabilitas + Ekuitas", format_rp(t_pasiva))
+    selisih = t_aset - t_pasiva
+    col3.metric("Status Balance", "SEIMBANG" if selisih == 0 else f"Selisih {format_rp(selisih)}")
 
 # ==========================================
-# HALAMAN 3: KONTROL PIUTANG & BAGI HASIL
+# HALAMAN: PIUTANG
 # ==========================================
-elif menu == "Kontrol Piutang & Bagi Hasil":
-    st.markdown('<div class="section-card"><div class="section-title">🤝 Kontrol Pencairan Piutang & Bagi Hasil</div>', unsafe_allow_html=True)
-    st.caption("Klik kolom **Status Pencairan** untuk mengubah status menjadi *Sudah Cair* — angka ringkasan akan otomatis terhitung ulang.")
-
-    edited_df = st.data_editor(
+elif menu == "Piutang":
+    st.title("Monitoring Piutang")
+    edited_piutang = st.data_editor(
         st.session_state.df_piutang,
-        column_config={
-            "Status": st.column_config.SelectboxColumn(
-                "Status Pencairan",
-                options=["Belum Cair", "Sudah Cair", "Ditunda / Pending"],
-                required=True
-            )
-        },
+        num_rows="dynamic",
         use_container_width=True,
-        hide_index=True
+        column_config={
+            "Status": st.column_config.SelectboxColumn("Status", options=["Belum Lunas", "Proses", "Lunas"])
+        }
     )
-    st.session_state.df_piutang = edited_df
-    st.markdown('</div>', unsafe_allow_html=True)
-
-    total_bh = edited_df["Bagi Hasil (rb)"].sum()
-    sudah_cair = edited_df.loc[edited_df["Status"] == "Sudah Cair", "Bagi Hasil (rb)"].sum()
-    belum_cair = edited_df.loc[edited_df["Status"] == "Belum Cair", "Bagi Hasil (rb)"].sum()
-
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        render_kpi("Total Bagi Hasil", f"Rp {total_bh:,.0f} rb", "4 Proyek Aktif", "badge-blue", "navy")
-    with c2:
-        render_kpi("Sudah Cair (Masuk Kas)", f"Rp {sudah_cair:,.0f} rb", "Terealisasi", "badge-green", "teal")
-    with c3:
-        render_kpi("Sisa Piutang (Belum Cair)", f"Rp {belum_cair:,.0f} rb", "Dalam Pemantauan", "badge-amber", "amber")
+    st.session_state.df_piutang = edited_piutang
+    aktif = edited_piutang[edited_piutang["Status"] != "Lunas"]["Nominal"].sum()
+    st.info(f"**Total Piutang Belum Lunas / Proses:** {format_rp(aktif)}")
 
 # ==========================================
-# HALAMAN 4: ARUS KAS BULANAN
+# HALAMAN: ARUS KAS
 # ==========================================
-elif menu == "Arus Kas Bulanan":
-    col1, col2 = st.columns(2)
-    with col1:
-        st.markdown('<div class="section-card"><div class="section-title">💰 Sumber Pendapatan Bulanan</div>', unsafe_allow_html=True)
-        st.dataframe(df_pendapatan.style.format({"Nominal": "Rp {:,.0f}"}), use_container_width=True, hide_index=True)
-        st.markdown('</div>', unsafe_allow_html=True)
-    with col2:
-        st.markdown('<div class="section-card"><div class="section-title">🧾 Pos Pengeluaran Bulanan</div>', unsafe_allow_html=True)
-        st.dataframe(df_pengeluaran.style.format({"Nominal": "Rp {:,.0f}"}), use_container_width=True, hide_index=True)
-        st.markdown('</div>', unsafe_allow_html=True)
+elif menu == "Arus Kas":
+    st.title("Monitoring Arus Kas")
+    edited_kas = st.data_editor(st.session_state.df_aruskas, num_rows="dynamic", use_container_width=True)
+    st.session_state.df_aruskas = edited_kas
+    edited_kas_chart = edited_kas.copy()
+    edited_kas_chart["Surplus/Defisit"] = edited_kas_chart["Pemasukan"] - edited_kas_chart["Pengeluaran"]
+    fig = px.bar(edited_kas_chart, x="Bulan", y=["Pemasukan", "Pengeluaran", "Surplus/Defisit"], barmode="group", color_discrete_sequence=["#1E3A8A", "#EF4444", "#10B981"])
+    fig.update_layout(paper_bgcolor="white", plot_bgcolor="white")
+    st.plotly_chart(fig, use_container_width=True)
 
 # ==========================================
-# HALAMAN 5: MONITORING PETTY CASH
+# HALAMAN: PETTY CASH
 # ==========================================
-elif menu == "Monitoring Petty Cash":
-    SALDO_AWAL = 311_970
-    total_masuk = st.session_state.df_petty["Masuk"].sum()
-    total_keluar = st.session_state.df_petty["Keluar"].sum()
-    sisa = SALDO_AWAL + total_masuk - total_keluar
-
-    c1, c2, c3, c4 = st.columns(4)
-    with c1:
-        render_kpi("Saldo Awal", f"Rp {SALDO_AWAL:,.0f}", "Kas Kecil", "badge-blue", "navy")
-    with c2:
-        render_kpi("Dana Masuk", f"Rp {total_masuk:,.0f}", "Top-up", "badge-green", "teal")
-    with c3:
-        render_kpi("Dana Keluar", f"Rp {total_keluar:,.0f}", "Pengeluaran", "badge-amber", "rose")
-    with c4:
-        render_kpi("Sisa Saldo", f"Rp {sisa:,.0f}", "Siap Pakai", "badge-green", "teal")
-
-    with st.expander("➕ Tambah Transaksi Petty Cash Baru"):
-        with st.form("form_petty", clear_on_submit=True):
-            col_f1, col_f2 = st.columns(2)
-            with col_f1:
-                tgl = st.date_input("Tanggal")
-                ket = st.text_input("Keterangan")
-            with col_f2:
-                kat = st.selectbox("Kategori", ["Konsumsi", "Logistik", "Listrik & Air", "Pemeliharaan", "Pendanaan"])
-                nom = st.number_input("Nominal (Rp)", min_value=0, step=1000)
-            jenis = st.radio("Jenis Transaksi", ["Keluar", "Masuk"], horizontal=True)
-            submit = st.form_submit_button("💾 Simpan Transaksi")
-            if submit and ket and nom > 0:
-                baru = {
-                    "Tanggal": str(tgl),
-                    "Keterangan": ket,
-                    "Kategori": kat,
-                    "Masuk": nom if jenis == "Masuk" else 0,
-                    "Keluar": nom if jenis == "Keluar" else 0
-                }
-                st.session_state.df_petty = pd.concat(
-                    [st.session_state.df_petty, pd.DataFrame([baru])],
-                    ignore_index=True
-                )
+elif menu == "Petty Cash":
+    st.title("Catatan Petty Cash")
+    with st.expander("➕ Tambah Transaksi Baru"):
+        with st.form("form_petty"):
+            c1, c2, c3, c4 = st.columns(4)
+            tgl = c1.date_input("Tanggal", value=datetime.now())
+            ket = c2.text_input("Keterangan")
+            jenis = c3.selectbox("Jenis", ["Keluar", "Masuk"])
+            nom = c4.number_input("Nominal (Rp)", min_value=0, step=50000)
+            if st.form_submit_button("Simpan Transaksi"):
+                baru = pd.DataFrame([{"Tanggal": tgl.strftime("%Y-%m-%d"), "Keterangan": ket, "Jenis": jenis, "Nominal": nom}])
+                st.session_state.df_petty = pd.concat([st.session_state.df_petty, baru], ignore_index=True)
                 st.success("Transaksi berhasil ditambahkan!")
                 st.rerun()
 
-    st.markdown('<div class="section-card"><div class="section-title">📋 Riwayat Transaksi Petty Cash</div>', unsafe_allow_html=True)
-    st.dataframe(
-        st.session_state.df_petty.style.format({"Masuk": "Rp {:,.0f}", "Keluar": "Rp {:,.0f}"}),
-        use_container_width=True,
-        hide_index=True
-    )
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.dataframe(st.session_state.df_petty, use_container_width=True)
+    m = st.session_state.df_petty[st.session_state.df_petty["Jenis"] == "Masuk"]["Nominal"].sum()
+    k = st.session_state.df_petty[st.session_state.df_petty["Jenis"] == "Keluar"]["Nominal"].sum()
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Total Masuk", format_rp(m))
+    col2.metric("Total Keluar", format_rp(k))
+    col3.metric("Saldo Akhir", format_rp(m - k))
